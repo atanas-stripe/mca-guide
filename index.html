@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCA Course Sign-Up — Stripe Integration Guide</title>
+<style>
+:root {
+  --blurple: #635BFF;
+  --slate: #0A2540;
+  --dark-gray: #425466;
+  --light-gray: #F6F9FC;
+  --white: #FFFFFF;
+  --slate-200: #E3E8EE;
+  --slate-300: #C1C9D2;
+  --slate-500: #8898AA;
+  --card-shadow: 0 4px 14px rgba(10,37,64,0.08);
+  --radius-panel: 12px;
+  --radius-row: 8px;
+  --sky-blue: #4498FF;
+  --yellow: #FFC01F;
+  --green: #69EB74;
+  --red: #DF1B41;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--dark-gray);
+  background: var(--light-gray);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 900px; margin: 0 auto; padding: 40px 24px; }
+
+/* Header */
+.doc-header {
+  background: var(--slate);
+  color: var(--white);
+  padding: 48px 40px;
+  border-radius: var(--radius-panel);
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.doc-header::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: var(--blurple);
+  border-radius: 50%;
+  opacity: 0.15;
+}
+.doc-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; position: relative; }
+.doc-header .subtitle { font-size: 15px; color: var(--slate-300); position: relative; }
+.doc-header .meta { margin-top: 16px; font-size: 13px; color: var(--slate-500); position: relative; }
+
+/* Navigation */
+.nav-bar {
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--card-shadow);
+  padding: 20px 24px;
+  margin-bottom: 32px;
+  display: flex;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid var(--slate-200);
+  border-radius: var(--radius-row);
+  background: var(--white);
+  color: var(--dark-gray);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.nav-btn:hover { border-color: var(--blurple); color: var(--blurple); }
+.nav-btn.active { background: var(--blurple); color: var(--white); border-color: var(--blurple); }
+
+.part { display: none; }
+.part.active { display: block; }
+
+.card {
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--card-shadow);
+  padding: 32px;
+  margin-bottom: 24px;
+}
+.card h2 {
+  font-size: 22px; font-weight: 700; color: var(--slate);
+  margin-bottom: 16px; padding-bottom: 12px;
+  border-bottom: 2px solid var(--light-gray);
+}
+.card h3 { font-size: 17px; font-weight: 600; color: var(--slate); margin: 24px 0 12px; }
+.card h4 { font-size: 15px; font-weight: 600; color: var(--dark-gray); margin: 20px 0 8px; }
+.card p { margin-bottom: 12px; font-size: 15px; }
+.card ul, .card ol { margin: 8px 0 16px 24px; font-size: 15px; }
+.card li { margin-bottom: 6px; }
+
+pre {
+  background: var(--slate); color: #E3E8EE;
+  padding: 16px 20px; border-radius: var(--radius-row);
+  overflow-x: auto;
+  font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px; line-height: 1.5; margin: 12px 0 16px;
+}
+code {
+  font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px; background: var(--light-gray);
+  padding: 2px 6px; border-radius: 4px; color: var(--slate);
+}
+pre code { background: none; padding: 0; color: inherit; }
+
+table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 14px; }
+th {
+  background: var(--light-gray); color: var(--slate); font-weight: 600;
+  text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--slate-200);
+}
+td { padding: 10px 14px; border-bottom: 1px solid var(--slate-200); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+
+.callout { padding: 16px 20px; border-radius: var(--radius-row); margin: 16px 0; font-size: 14px; }
+.callout-info { background: #EEF0FF; border-left: 4px solid var(--blurple); }
+.callout-warn { background: #FFF8E6; border-left: 4px solid var(--yellow); }
+.callout-success { background: #E8FEEA; border-left: 4px solid var(--green); }
+.callout strong { color: var(--slate); }
+
+/* Flow diagrams */
+.flow { display: flex; flex-direction: column; gap: 2px; margin: 16px 0; }
+.flow-step {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 16px; background: var(--white);
+  border: 1px solid var(--slate-200); border-radius: var(--radius-row); font-size: 14px;
+}
+.flow-step .step-num {
+  min-width: 28px; height: 28px; background: var(--blurple); color: var(--white);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.flow-step.stripe-step .step-num { background: #533AFD; }
+.flow-step.mca-step .step-num { background: var(--sky-blue); }
+.flow-step.auto-step .step-num { background: var(--green); color: var(--slate); }
+.flow-arrow { text-align: center; color: var(--slate-300); font-size: 18px; line-height: 1; }
+
+.pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+.pricing-card {
+  background: var(--light-gray); border-radius: var(--radius-row);
+  padding: 20px; text-align: center;
+}
+.pricing-card .label { font-size: 13px; color: var(--slate-500); margin-bottom: 4px; }
+.pricing-card .amount { font-size: 24px; font-weight: 700; color: var(--slate); }
+.pricing-card .detail { font-size: 13px; color: var(--dark-gray); margin-top: 4px; }
+.pricing-card.early-bird { border: 2px solid var(--blurple); }
+.pricing-card.early-bird .amount { color: var(--blurple); }
+
+.dashboard-step {
+  background: var(--light-gray); border-radius: var(--radius-row);
+  padding: 20px; margin: 12px 0; border-left: 4px solid var(--blurple);
+}
+.dashboard-step .step-title { font-weight: 600; color: var(--slate); margin-bottom: 6px; }
+.dashboard-step .step-path {
+  font-size: 13px; color: var(--slate-500);
+  font-family: 'SF Mono', Consolas, monospace; margin-bottom: 8px;
+}
+
+/* Timeline for worked example */
+.timeline { position: relative; margin: 24px 0 24px 20px; padding-left: 24px; border-left: 3px solid var(--blurple); }
+.timeline-event { position: relative; margin-bottom: 20px; }
+.timeline-event::before {
+  content: ''; position: absolute; left: -31px; top: 4px;
+  width: 14px; height: 14px; background: var(--blurple);
+  border-radius: 50%; border: 3px solid var(--white);
+}
+.timeline-event.future::before { background: var(--slate-300); }
+.timeline-event .tl-date { font-size: 12px; font-weight: 700; color: var(--blurple); text-transform: uppercase; }
+.timeline-event.future .tl-date { color: var(--slate-500); }
+.timeline-event .tl-desc { font-size: 14px; color: var(--dark-gray); }
+.timeline-event .tl-amount { font-size: 16px; font-weight: 700; color: var(--slate); }
+
+/* Screenshot placeholder */
+.screenshot-placeholder {
+  background: var(--light-gray); border: 2px dashed var(--slate-300);
+  border-radius: var(--radius-row); padding: 32px 20px;
+  text-align: center; margin: 16px 0; color: var(--slate-500); font-size: 13px;
+}
+.screenshot-placeholder img {
+  max-width: 100%; border-radius: var(--radius-row);
+  box-shadow: 0 2px 8px rgba(10,37,64,0.12);
+}
+
+/* Key source badges */
+.key-source {
+  display: inline-block; font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 4px; margin-left: 6px; vertical-align: middle;
+}
+.key-source.from-dipna { background: #EEF0FF; color: var(--blurple); }
+.key-source.from-stripe { background: #E8FEEA; color: #1a7f37; }
+
+@media print {
+  .nav-bar { display: none; }
+  .part { display: block !important; }
+  .container { max-width: 100%; }
+  body { background: white; }
+  .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- Header -->
+<div class="doc-header">
+  <h1>MCA Course Sign-Up: Stripe Integration Guide</h1>
+  <div class="subtitle">MCA</div>
+  <div class="meta">Prepared by Atanas, Solutions Architect, Stripe &middot; Version 4.0 &middot; 11 December 2026</div>
+</div>
+
+<!-- Navigation -->
+<div class="nav-bar">
+  <button class="nav-btn active" onclick="showPart('overview')">Overview</button>
+  <button class="nav-btn" onclick="showPart('dev')">Part 1: Developer Guide</button>
+  <button class="nav-btn" onclick="showPart('ops')">Part 2: Dashboard Operations</button>
+</div>
+
+<!-- ============================================================ -->
+<!-- OVERVIEW -->
+<!-- ============================================================ -->
+<div id="overview" class="part active">
+
+<div class="card">
+  <h2>About This Document</h2>
+  <p>This guide covers everything needed to integrate Stripe into the MCA course sign-up flow. It is split into two parts:</p>
+  <ul>
+    <li><strong>Part 1: Developer Guide</strong> &mdash; the API integration your development team builds into the MCA website.</li>
+    <li><strong>Part 2: Dashboard Operations</strong> &mdash; how to create and manage payment plans directly in the Stripe Dashboard, without code. For the MCA operations team.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Payment Options</h2>
+  <div class="pricing-grid">
+    <div class="pricing-card">
+      <div class="label">Option A: Pay in Full</div>
+      <div class="amount">$1,800</div>
+      <div class="detail">Single payment at checkout</div>
+    </div>
+    <div class="pricing-card early-bird">
+      <div class="label">Option A: Early Bird</div>
+      <div class="amount">$1,620</div>
+      <div class="detail">10% off before 25 Dec 2026</div>
+    </div>
+    <div class="pricing-card">
+      <div class="label">Option B: Deposit + Instalments</div>
+      <div class="amount">$200 + 9 &times; $200/wk</div>
+      <div class="detail">Total: $2,000. Starts 25 Jan 2027</div>
+    </div>
+    <div class="pricing-card early-bird">
+      <div class="label">Option B: Early Bird</div>
+      <div class="amount">$180 + 9 &times; $180/wk</div>
+      <div class="detail">Total: $1,800. 10% off before 25 Dec</div>
+    </div>
+  </div>
+  <p>All amounts are in AUD, inclusive of GST. The early-bird discount (10% off) applies to both options for sign-ups before 25 December prior to the membership start date.</p>
+</div>
+
+<div class="card">
+  <h2>What to Set Up in Advance</h2>
+  <p>Before processing any enrolments (via website or Dashboard), create these in Stripe once:</p>
+  <table>
+    <thead><tr><th>Item</th><th>What</th><th>Created By</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Stripe Tax</strong></td><td>Enable automatic tax calculation with AU GST registration</td><td>MCA (Dashboard)</td></tr>
+      <tr><td><strong>Product 1</strong></td><td>"MCA Periodic Program &mdash; Pay in Full" with 1 price: $1,800 one-off</td><td>MCA (Dashboard) or Dev Team (API)</td></tr>
+      <tr><td><strong>Product 2</strong></td><td>"MCA Periodic Program &mdash; Deposit" with 2 prices: $200 one-off deposit + $0/year recurring</td><td>MCA (Dashboard) or Dev Team (API)</td></tr>
+      <tr><td><strong>Product 3</strong></td><td>"MCA Periodic Program &mdash; Weekly Instalment" with 1 price: $200/week recurring</td><td>MCA (Dashboard) or Dev Team (API)</td></tr>
+      <tr><td><strong>Coupon</strong></td><td>"Early Bird Discount": 10% off, expires 25 Dec 2026</td><td>MCA (Dashboard)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout callout-info">
+    <strong>Why 3 separate products?</strong> Keeps each payment type clearly separated in the Dashboard and on invoices. Products are permanent and reused year after year. Each year, the MCA admin creates new prices under the existing products for the new program (e.g. 2028 pricing). The <strong>default price</strong> on each product is always the current active price, so the dev team's code does not need to change between years. The $0/year recurring price on Product 2 exists so that the Dashboard subscription schedule approach works without generating $0 invoices between the deposit and the first weekly charge.
+  </div>
+  <p>See Part 2 Section "One-Time Setup" for step-by-step Dashboard instructions, or Part 1 Section 3 for the API equivalent.</p>
+</div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- PART 1: DEVELOPER GUIDE -->
+<!-- ============================================================ -->
+<div id="dev" class="part">
+
+<div class="card">
+  <h2>API Keys and Credentials</h2>
+  <p>Your integration needs two credentials from Stripe. Your Stripe Dashboard admin creates and provides these.</p>
+  <table>
+    <thead><tr><th>Credential</th><th>Where to Find It</th><th>What It Looks Like</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Restricted API key</strong> <span class="key-source from-dipna">from MCA</span></td>
+        <td><strong>Dashboard &rarr; Developers &rarr; API keys &rarr; Restricted keys</strong>. The MCA admin creates a restricted key with only the permissions your integration needs (Checkout Sessions, Customers, Subscriptions, Products, Prices, Coupons, Webhooks). This is more secure than sharing the account-wide secret key.</td>
+        <td><code>rk_test_...</code> (test) or <code>rk_live_...</code> (live)</td>
+      </tr>
+      <tr>
+        <td><strong>Webhook signing secret</strong> <span class="key-source from-dipna">from MCA</span></td>
+        <td><strong>Dashboard &rarr; Developers &rarr; Webhooks &rarr; [your endpoint] &rarr; Signing secret</strong>. The MCA admin creates the webhook endpoint first (see Section 6), then copies the signing secret.</td>
+        <td><code>whsec_...</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout callout-warn">
+    <strong>Never commit API keys to source control.</strong> Store them in environment variables or a secrets manager.
+  </div>
+  <div class="callout callout-info">
+    <strong>Why restricted keys?</strong> A restricted key limits access to only the API resources your integration uses. If the key is ever compromised, the blast radius is limited. The admin can see which restricted keys exist and revoke them individually without affecting other integrations.
+  </div>
+</div>
+
+<div class="card">
+  <h2>1. Prerequisites</h2>
+  <ol>
+    <li><strong>API key</strong>: get the test-mode restricted key from your Stripe admin (see above). Use <code>rk_test_...</code> for all development.</li>
+    <li><strong>API version</strong>: pin to <code>2025-09-30</code> or later.</li>
+    <li><strong>Stripe SDK</strong>: install the official server-side library for your language (<a href="https://docs.stripe.com/libraries">docs.stripe.com/libraries</a>).</li>
+    <li><strong>Webhook endpoint</strong>: set up a publicly reachable HTTPS endpoint. For local dev, use the Stripe CLI: <code>stripe listen --forward-to localhost:3000/webhook</code></li>
+    <li><strong>Pre-created objects</strong>: The MCA admin creates the Products, Prices, and Coupon in the Dashboard before you start (see Part 2 "One-Time Setup") and provides you with the IDs.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>2. Stripe Object IDs: Where They Come From</h2>
+  <p>Every Stripe object has an ID. Some are pre-created by the MCA admin and provided to you; others are generated by the API when you create them.</p>
+  <table>
+    <thead><tr><th>ID</th><th>Source</th><th>How You Get It</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>prod_xxx</code> (x3)</td>
+        <td><span class="key-source from-dipna">from MCA</span></td>
+        <td>The MCA admin creates 3 Products (once, reused every year). Find each ID at <strong>Dashboard &rarr; Products &rarr; [product] &rarr; top of page</strong>.</td>
+      </tr>
+      <tr>
+        <td>Default price</td>
+        <td><span class="key-source from-dipna">from MCA</span></td>
+        <td>Each Product has a <strong>default price</strong> that the MCA admin sets. Your code fetches it via <code>GET /v1/products/&lt;prod_xxx&gt;</code> &rarr; <code>default_price</code> field. When pricing changes year to year, the MCA admin creates a new price and sets it as the default. <strong>Your code does not change.</strong></td>
+      </tr>
+      <tr>
+        <td><code>coupon ID</code></td>
+        <td><span class="key-source from-dipna">from MCA</span></td>
+        <td>The MCA admin creates the coupon. Find it at <strong>Dashboard &rarr; Products &rarr; Coupons</strong>. E.g. <code>early-bird</code>.</td>
+      </tr>
+      <tr>
+        <td><code>cus_xxx</code></td>
+        <td><span class="key-source from-stripe">Stripe generates</span></td>
+        <td>Returned when you call <code>POST /v1/customers</code>. Store in Flikvault.</td>
+      </tr>
+      <tr>
+        <td><code>cs_xxx</code></td>
+        <td><span class="key-source from-stripe">Stripe generates</span></td>
+        <td>Returned when you call <code>POST /v1/checkout/sessions</code>. Use the <code>url</code> field to redirect.</td>
+      </tr>
+      <tr>
+        <td><code>pm_xxx</code></td>
+        <td><span class="key-source from-stripe">Stripe generates</span></td>
+        <td>Retrieved from the completed Checkout Session: <code>session.payment_intent.latest_charge.payment_method</code>.</td>
+      </tr>
+      <tr>
+        <td><code>sub_xxx</code></td>
+        <td><span class="key-source from-stripe">Stripe generates</span></td>
+        <td>Returned when you call <code>POST /v1/subscriptions</code>. Store in Flikvault.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout callout-success">
+    <strong>Year-to-year pricing changes:</strong> Products are permanent. Each year, the MCA admin creates new prices under the same products and sets them as the default. Your code reads the default price from the Product object at runtime, so it never needs updating when pricing changes.
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Pre-Created Objects (From MCA Admin)</h2>
+  <p>The MCA admin creates 3 products, their prices, and the coupon in the Dashboard before development starts (see Part 2 "One-Time Setup"). If you prefer to create them via API instead:</p>
+
+  <h3>3.1 Product 1: Pay in Full</h3>
+<pre><code>POST /v1/products
+  name=MCA Periodic Program - Pay in Full
+  metadata[external_course_id]=&lt;Flikvault course ID&gt;
+  tax_code=txcd_20030000
+
+# One price: $1,800 one-off
+POST /v1/prices
+  product=&lt;prod_payfull&gt;
+  currency=aud
+  unit_amount=180000
+  tax_behavior=inclusive</code></pre>
+  <p>Returns: <code>prod_payfull</code> and <code>price_payfull</code> <span class="key-source from-stripe">Stripe generates</span></p>
+
+  <h3>3.2 Product 2: Deposit</h3>
+<pre><code>POST /v1/products
+  name=MCA Periodic Program - Deposit
+  metadata[external_course_id]=&lt;Flikvault course ID&gt;
+  tax_code=txcd_20030000
+
+# Price A: $200 one-off deposit
+POST /v1/prices
+  product=&lt;prod_deposit&gt;
+  currency=aud
+  unit_amount=20000
+  tax_behavior=inclusive
+
+# Price B: $0/year recurring (placeholder for subscription schedule)
+POST /v1/prices
+  product=&lt;prod_deposit&gt;
+  currency=aud
+  unit_amount=0
+  recurring[interval]=year
+  recurring[interval_count]=1
+  tax_behavior=inclusive</code></pre>
+  <p>Returns: <code>prod_deposit</code>, <code>price_deposit_onceoff</code>, and <code>price_deposit_yearly</code> <span class="key-source from-stripe">Stripe generates</span></p>
+  <div class="callout callout-info">
+    <strong>Why the $0/year price?</strong> When creating enrolments manually via the Dashboard using subscription schedules, Phase 1 (deposit) needs a recurring price. The yearly interval ensures no $0 invoices fire between the deposit and the first weekly charge on 25 Jan. Your website integration does not use this price; it uses the two-step approach (Sections 6-7) instead.
+  </div>
+
+  <h3>3.3 Product 3: Weekly Instalment</h3>
+<pre><code>POST /v1/products
+  name=MCA Periodic Program - Weekly Instalment
+  metadata[external_course_id]=&lt;Flikvault course ID&gt;
+  tax_code=txcd_20030000
+
+# One price: $200/week recurring
+POST /v1/prices
+  product=&lt;prod_weekly&gt;
+  currency=aud
+  unit_amount=20000
+  recurring[interval]=week
+  recurring[interval_count]=1
+  tax_behavior=inclusive</code></pre>
+  <p>Returns: <code>prod_weekly</code> and <code>price_weekly</code> <span class="key-source from-stripe">Stripe generates</span></p>
+
+  <h3>3.4 Coupon</h3>
+<pre><code>POST /v1/coupons
+  id=early-bird
+  name=Early Bird Discount
+  percent_off=10
+  duration=forever
+  redeem_by=1735171200    # 25 Dec 2026 23:59 UTC</code></pre>
+  <p>The <code>id</code> is set by you (not auto-generated). Use <code>early-bird</code> as the coupon ID in all API calls.</p>
+
+  <h3>3.5 Summary of IDs to collect from MCA Admin</h3>
+  <table>
+    <thead><tr><th>What</th><th>ID</th><th>Used In</th></tr></thead>
+    <tbody>
+      <tr><td>Product 1 (Pay in Full)</td><td><code>prod_xxx</code></td><td>Option A: fetch <code>default_price</code> at runtime</td></tr>
+      <tr><td>Product 2 (Deposit)</td><td><code>prod_xxx</code></td><td>Option B deposit: fetch <code>default_price</code> at runtime</td></tr>
+      <tr><td>Product 3 (Weekly Instalment)</td><td><code>prod_xxx</code></td><td>Option B subscription: fetch <code>default_price</code> at runtime</td></tr>
+      <tr><td>Early bird coupon</td><td><code>early-bird</code></td><td>Both options (when applicable)</td></tr>
+    </tbody>
+  </table>
+  <p>Your code stores the 3 Product IDs (not Price IDs). At runtime, fetch each product and read its <code>default_price</code> field. When the MCA admin updates pricing for a new year, they create new prices and set them as defaults. Your code does not change.</p>
+  <p>The dev team does not need the $0/year price from Product 2. That price is only used in the Dashboard subscription schedule workflow (Part 2).</p>
+</div>
+
+<div class="card">
+  <h2>4. Stripe Tax Setup (Optional)</h2>
+  <p>If MCA wants Stripe to automatically calculate and report GST on purchases, enable Stripe Tax. Prices are set as tax-inclusive, so customers always see the advertised amount ($200, $1,800, etc.) and Stripe calculates the GST component automatically, displays it on invoices, and includes it in tax reports.</p>
+
+  <h3>Setup (one-time, in the Dashboard)</h3>
+  <ol>
+    <li><strong>Dashboard &rarr; Settings &rarr; Tax</strong></li>
+    <li>Add a tax registration: <strong>Australia, GST, Standard rate (10%)</strong></li>
+    <li>Set origin address to MCA's business address</li>
+    <li>Set default tax behavior to <strong>Inclusive</strong></li>
+  </ol>
+
+  <h3>In your code</h3>
+  <p>If Stripe Tax is enabled, add <code>automatic_tax[enabled]=true</code> to every Checkout Session and Subscription you create. Stripe handles the rest.</p>
+
+  <div class="callout callout-info">
+    <strong>Tax codes:</strong> Each Product has a <code>tax_code</code> that tells Stripe what type of product it is. For sports/recreation services, use <code>txcd_20030000</code>. The MCA admin sets this when creating the Product, or you set it via API (see Section 3.1).
+  </div>
+</div>
+
+<div class="card">
+  <h2>5. Customer Creation</h2>
+<pre><code>POST /v1/customers
+  name=&lt;cardholder name&gt;
+  email=&lt;cardholder email&gt;
+  metadata[external_customer_id]=&lt;Flikvault customer/member ID&gt;</code></pre>
+  <p>Returns: <code>cus_xxx</code> <span class="key-source from-stripe">Stripe generates</span>. Store this in Flikvault.</p>
+  <p>If the same person enrols again later, reuse their existing <code>cus_xxx</code>.</p>
+  <div class="callout callout-info">
+    <strong>Cardholder vs Attendee:</strong> Collect both on your sign-up form. Send only the cardholder details to Stripe. Store attendee details in Flikvault and link via <code>external_enrollment_id</code> metadata.
+  </div>
+</div>
+
+<div class="card">
+  <h2>6. Option A: Pay in Full ($1,800)</h2>
+  <p>First, fetch the current price from the Product:</p>
+<pre><code># Fetch Product 1's default price (do this once at startup or cache it)
+GET /v1/products/&lt;prod_payfull&gt;
+# Use the "default_price" field from the response</code></pre>
+  <p>Then create the Checkout Session:</p>
+<pre><code>POST /v1/checkout/sessions
+  mode=payment
+  customer=&lt;cus_xxx&gt;                          # from Section 5
+  line_items[0][price]=&lt;default_price&gt;         # from Product 1
+  line_items[0][quantity]=1
+  automatic_tax[enabled]=true
+  success_url=https://yoursite.com/enrolment/success?session_id={CHECKOUT_SESSION_ID}
+  cancel_url=https://yoursite.com/enrolment/cancelled
+  metadata[external_enrollment_id]=&lt;Flikvault booking ID&gt;
+  metadata[payment_type]=full</code></pre>
+
+  <p>If early bird (sign-up before 25 Dec 2026), add:</p>
+<pre><code>  discounts[0][coupon]=early-bird        # coupon ID from MCA admin</code></pre>
+
+  <p>Returns: <code>cs_xxx</code> <span class="key-source from-stripe">Stripe generates</span>. Redirect the browser to the <code>url</code> field. When the <code>checkout.session.completed</code> webhook fires, mark the enrolment as paid.</p>
+</div>
+
+<div class="card">
+  <h2>7. Option B: Deposit + Weekly Instalments</h2>
+
+  <h3>Step 1: Take Deposit and Save the Card</h3>
+  <p>Use the default price from Product 2 (the one-off deposit price):</p>
+<pre><code>POST /v1/checkout/sessions
+  mode=payment
+  customer=&lt;cus_xxx&gt;                          # from Section 5
+  payment_intent_data[setup_future_usage]=off_session
+  line_items[0][price]=&lt;default_price&gt;         # from Product 2 (one-off deposit)
+  line_items[0][quantity]=1
+  automatic_tax[enabled]=true
+  success_url=https://yoursite.com/enrolment/success?session_id={CHECKOUT_SESSION_ID}
+  cancel_url=https://yoursite.com/enrolment/cancelled
+  metadata[external_enrollment_id]=&lt;Flikvault booking ID&gt;
+  metadata[payment_type]=deposit</code></pre>
+
+  <p>If early bird, add: <code>discounts[0][coupon]=early-bird</code></p>
+
+  <div class="callout callout-success">
+    <strong><code>setup_future_usage=off_session</code></strong> charges the deposit AND saves the card for future automatic charges, all in one step. No separate SetupIntent needed.
+  </div>
+
+  <h3>Step 2: Create the Subscription (in your webhook handler)</h3>
+  <p>When <code>checkout.session.completed</code> fires for <code>metadata.payment_type == "deposit"</code>:</p>
+
+  <h4>2a. Retrieve and set the saved payment method</h4>
+<pre><code># Expand the session to get the payment method
+GET /v1/checkout/sessions/&lt;cs_xxx&gt;?expand[]=payment_intent.latest_charge
+
+# The payment method ID is at:
+#   session.payment_intent.latest_charge.payment_method &rarr; pm_xxx
+
+# Set it as the customer's default for invoices
+POST /v1/customers/&lt;cus_xxx&gt;
+  invoice_settings[default_payment_method]=&lt;pm_xxx&gt;</code></pre>
+  <p><code>pm_xxx</code> <span class="key-source from-stripe">Stripe generates</span> (extracted from the Checkout Session response).</p>
+
+  <h4>2b. Create the subscription</h4>
+<pre><code>POST /v1/subscriptions
+  customer=&lt;cus_xxx&gt;                                # from Section 5
+  default_payment_method=&lt;pm_xxx&gt;                    # from Step 2a above
+  items[0][price]=&lt;default_price&gt;                    # from Product 3 (weekly instalment)
+  billing_cycle_anchor=1800975600                     # 25 Jan 2027 00:00 AEDT
+  cancel_at=1806339600                                # 29 Mar 2027 (9 weeks later)
+  proration_behavior=none
+  collection_method=charge_automatically
+  automatic_tax[enabled]=true
+  metadata[external_enrollment_id]=&lt;Flikvault booking ID&gt;
+  metadata[payment_type]=periodic</code></pre>
+
+  <p>If early bird, add: <code>coupon=early-bird</code></p>
+
+  <p>Returns: <code>sub_xxx</code> <span class="key-source from-stripe">Stripe generates</span>. Store it in Flikvault.</p>
+
+  <table>
+    <thead><tr><th>Parameter</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>billing_cycle_anchor</code></td><td>First charge fires 25 Jan 2027, not today</td></tr>
+      <tr><td><code>cancel_at</code></td><td>Auto-cancels after exactly 9 weekly charges</td></tr>
+      <tr><td><code>proration_behavior=none</code></td><td>No prorated charge between today and 25 Jan</td></tr>
+      <tr><td><code>automatic_tax[enabled]=true</code></td><td>Stripe calculates GST on each instalment invoice</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>8. Webhook Handling</h2>
+  <p>Ask your Stripe admin to register your webhook endpoint in <strong>Dashboard &rarr; Developers &rarr; Webhooks &rarr; + Add endpoint</strong>. They then provide you with the <strong>signing secret</strong> (<code>whsec_...</code>).</p>
+  <p>Events to subscribe to:</p>
+  <table>
+    <thead><tr><th>Event</th><th>When It Fires</th><th>Your Action</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>checkout.session.completed</code></td>
+        <td>Customer completes payment</td>
+        <td><strong>Option A:</strong> Mark enrolment as paid.<br><strong>Option B:</strong> Retrieve saved PM, set as default, create subscription.</td>
+      </tr>
+      <tr><td><code>invoice.paid</code></td><td>Each weekly instalment succeeds</td><td>Update enrolment: "instalment X of 9 paid"</td></tr>
+      <tr><td><code>invoice.payment_failed</code></td><td>A weekly charge fails</td><td>Flag enrolment for follow-up. Stripe retries automatically.</td></tr>
+      <tr><td><code>customer.subscription.deleted</code></td><td>Subscription auto-cancels after 9 charges</td><td>Mark enrolment as fully paid</td></tr>
+    </tbody>
+  </table>
+  <div class="callout callout-warn">
+    <strong>Always verify webhook signatures</strong> using the <code>whsec_...</code> signing secret. Your handler may receive the same event more than once; use the event ID to deduplicate.
+  </div>
+</div>
+
+<div class="card">
+  <h2>9. Metadata Plan</h2>
+  <table>
+    <thead><tr><th>Stripe Object</th><th>Metadata Keys</th></tr></thead>
+    <tbody>
+      <tr><td>Customer</td><td><code>external_customer_id</code> (Flikvault member ID)</td></tr>
+      <tr><td>Product</td><td><code>external_course_id</code> (Flikvault course ID)</td></tr>
+      <tr><td>Checkout Session</td><td><code>external_enrollment_id</code>, <code>payment_type</code> (<code>full</code> or <code>deposit</code>)</td></tr>
+      <tr><td>Subscription</td><td><code>external_enrollment_id</code>, <code>payment_type</code> (<code>periodic</code>)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>10. Complete Flow: Step by Step</h2>
+
+  <h3>Option A (Pay in Full)</h3>
+  <div class="flow">
+    <div class="flow-step mca-step"><span class="step-num">1</span><div>Customer selects "Pay in full" on MCA website</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step mca-step"><span class="step-num">2</span><div>Your backend: create Customer (<code>cus_xxx</code> <span class="key-source from-stripe">generated</span>)</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step mca-step"><span class="step-num">3</span><div>Create Checkout Session with Product 1's <code>default_price</code>. If early bird: add coupon.</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step stripe-step"><span class="step-num">4</span><div>Redirect to Stripe Checkout (<code>cs_xxx.url</code>). Customer pays. Stripe calculates GST automatically.</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step auto-step"><span class="step-num">5</span><div>Webhook: <code>checkout.session.completed</code>. Mark enrolment as paid in Flikvault.</div></div>
+  </div>
+
+  <h3>Option B (Deposit + Instalments)</h3>
+  <div class="flow">
+    <div class="flow-step mca-step"><span class="step-num">1</span><div>Customer selects "Deposit + instalments" on MCA website</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step mca-step"><span class="step-num">2</span><div>Create Customer + Checkout Session with <code>setup_future_usage=off_session</code></div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step stripe-step"><span class="step-num">3</span><div>Customer pays $200 deposit on Stripe Checkout. Card is saved automatically.</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step mca-step"><span class="step-num">4</span><div>Webhook fires. Retrieve <code>pm_xxx</code> <span class="key-source from-stripe">generated</span> &rarr; set as default &rarr; create Subscription with Product 3's <code>default_price</code></div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step auto-step"><span class="step-num">5</span><div>Every week from 25 Jan: Stripe charges $200 (or $180 early bird) &rarr; <code>invoice.paid</code> webhook</div></div>
+    <div class="flow-arrow">&darr;</div>
+    <div class="flow-step auto-step"><span class="step-num">6</span><div>After 9 weeks: auto-cancels &rarr; <code>customer.subscription.deleted</code>. Mark enrolment fully paid.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>11. PCI Compliance</h2>
+  <p>Do not build your own card form unless PCI SAQ A-EP certified. Stripe Checkout keeps card data off your servers (SAQ A). For an embedded card form, use the <a href="https://docs.stripe.com/payments/elements">Payment Element</a>.</p>
+</div>
+
+<div class="card">
+  <h2>12. Key Stripe Documentation</h2>
+  <table>
+    <thead><tr><th>Topic</th><th>Link</th></tr></thead>
+    <tbody>
+      <tr><td>Stripe Checkout</td><td><a href="https://docs.stripe.com/payments/checkout">docs.stripe.com/payments/checkout</a></td></tr>
+      <tr><td>Save and reuse cards</td><td><a href="https://docs.stripe.com/payments/save-and-reuse">docs.stripe.com/payments/save-and-reuse</a></td></tr>
+      <tr><td>Subscriptions</td><td><a href="https://docs.stripe.com/billing/subscriptions/overview">docs.stripe.com/billing/subscriptions/overview</a></td></tr>
+      <tr><td>Stripe Tax</td><td><a href="https://docs.stripe.com/tax">docs.stripe.com/tax</a></td></tr>
+      <tr><td>Coupons</td><td><a href="https://docs.stripe.com/billing/subscriptions/coupons">docs.stripe.com/billing/subscriptions/coupons</a></td></tr>
+      <tr><td>Webhooks</td><td><a href="https://docs.stripe.com/webhooks">docs.stripe.com/webhooks</a></td></tr>
+      <tr><td>Test clocks</td><td><a href="https://docs.stripe.com/billing/testing/test-clocks">docs.stripe.com/billing/testing/test-clocks</a></td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- PART 2: DASHBOARD OPERATIONS -->
+<!-- ============================================================ -->
+<div id="ops" class="part">
+
+<div class="card">
+  <h2>Dashboard Operations Guide</h2>
+  <p>This section is for the MCA operations team. It covers how to set up Stripe and process enrolments directly in the Dashboard, without any code.</p>
+</div>
+
+<div class="card">
+  <h2>One-Time Setup</h2>
+  <p>Do these steps once before processing any enrolments. The dev team also needs some of these IDs for the website integration.</p>
+
+  <h3>Step 1: Enable Stripe Tax</h3>
+  <div class="dashboard-step">
+    <div class="step-title">Set up tax</div>
+    <div class="step-path">Dashboard &rarr; Settings &rarr; Tax</div>
+    <ol>
+      <li>Click <strong>Add a registration</strong></li>
+      <li>Select <strong>Australia</strong>, registration type <strong>GST</strong></li>
+      <li>Enter MCA's ABN and the date tax collection starts</li>
+      <li>Set the origin address to MCA's business address</li>
+      <li>Under <strong>Defaults</strong>, set tax behavior to <strong>Inclusive</strong></li>
+    </ol>
+  </div>
+  <div class="screenshot-placeholder" style="border: none; padding: 12px;">
+    <img src="screenshots/tax-registration.png" alt="Stripe Dashboard: Tax registration setup showing Australia selected with 'I'll register by myself' option">
+  </div>
+
+  <h3>Step 2: Create Product 1 (Pay in Full)</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Products &rarr; + Add product</div>
+    <ol>
+      <li><strong>Name:</strong> MCA Periodic Program &mdash; Pay in Full</li>
+      <li><strong>Tax code:</strong> General services (search "sports")</li>
+      <li>Add one price: <strong>$1,800.00 AUD, One-time, Tax behavior: Inclusive</strong></li>
+      <li>Click <strong>Save product</strong></li>
+    </ol>
+    <p>Note the Product ID (<code>prod_</code>) and Price ID (<code>price_</code>) at the top of the page.</p>
+  </div>
+
+  <h3>Step 3: Create Product 2 (Deposit)</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Products &rarr; + Add product</div>
+    <ol>
+      <li><strong>Name:</strong> MCA Periodic Program &mdash; Deposit</li>
+      <li><strong>Tax code:</strong> General services</li>
+      <li>Add two prices:</li>
+    </ol>
+    <table>
+      <thead><tr><th>Price</th><th>Amount</th><th>Type</th><th>Tax Behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Deposit (one-off)</td><td>$200.00 AUD</td><td>One-time</td><td>Inclusive</td></tr>
+        <tr><td>Deposit (recurring placeholder)</td><td>$0.00 AUD</td><td>Recurring, every 1 year</td><td>Inclusive</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-info">
+    <strong>Why the $0/year price?</strong> When you create a subscription schedule in the Dashboard (Part 2 workflow), Phase 1 needs a recurring price to be valid. The yearly interval means no $0 invoices fire between the deposit date and when the weekly charges start on 25 Jan.
+  </div>
+
+  <h3>Step 4: Create Product 3 (Weekly Instalment)</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Products &rarr; + Add product</div>
+    <ol>
+      <li><strong>Name:</strong> MCA Periodic Program &mdash; Weekly Instalment</li>
+      <li><strong>Tax code:</strong> General services</li>
+      <li>Add one price: <strong>$200.00 AUD, Recurring every 1 week, Tax behavior: Inclusive</strong></li>
+      <li>Click <strong>Save product</strong></li>
+    </ol>
+  </div>
+  <div class="screenshot-placeholder" style="border: none; padding: 12px;">
+    <img src="screenshots/products-list.png" alt="Stripe Dashboard: Product catalog showing all 3 products - Weekly Instalment, Deposit (2 prices), and Once-off Full Payment">
+  </div>
+
+  <h3>Step 5: Create the Early-Bird Coupon</h3>
+  <div class="dashboard-step">
+    <div class="step-title">Create the coupon</div>
+    <div class="step-path">Dashboard &rarr; Products &rarr; Coupons &rarr; + New</div>
+    <ul>
+      <li><strong>Name:</strong> Early Bird Discount</li>
+      <li><strong>ID:</strong> early-bird (custom ID, give this to the dev team)</li>
+      <li><strong>Type:</strong> Percentage discount</li>
+      <li><strong>Percentage off:</strong> 10%</li>
+      <li><strong>Duration:</strong> Forever (applies to every invoice, not only the first)</li>
+      <li><strong>Redemption limits &rarr; Redeem by:</strong> 25 December 2026</li>
+    </ul>
+  </div>
+  <div class="screenshot-placeholder" style="border: none; padding: 12px;">
+    <img src="screenshots/create-coupon.png" alt="Stripe Dashboard: Create coupon form showing Early Bird Discount, 10% off, custom ID 'early-bird'">
+  </div>
+
+  <h3>Step 6: Provide IDs to the Dev Team</h3>
+  <p>Send the dev team these IDs (one-time setup):</p>
+  <table>
+    <thead><tr><th>What</th><th>ID Format</th><th>Where to Find It</th></tr></thead>
+    <tbody>
+      <tr><td>Restricted API key (test mode)</td><td><code>rk_test_...</code></td><td>Dashboard &rarr; Developers &rarr; API keys &rarr; Restricted keys</td></tr>
+      <tr><td>Product 1: Pay in Full</td><td><code>prod_xxx</code></td><td>Top of Product 1 page</td></tr>
+      <tr><td>Product 2: Deposit</td><td><code>prod_xxx</code></td><td>Top of Product 2 page</td></tr>
+      <tr><td>Product 3: Weekly Instalment</td><td><code>prod_xxx</code></td><td>Top of Product 3 page</td></tr>
+      <tr><td>Coupon ID</td><td><code>early-bird</code></td><td>Products &rarr; Coupons</td></tr>
+    </tbody>
+  </table>
+  <p>The dev team codes against <strong>Product IDs</strong> (not Price IDs). Their code fetches the <code>default_price</code> from each product at runtime, so it never needs updating when pricing changes.</p>
+
+  <h3>Updating Pricing for a New Year</h3>
+  <div class="callout callout-success">
+    <strong>No code changes needed.</strong> When pricing changes for a new program year:
+  </div>
+  <ol>
+    <li>Go to each Product in the Dashboard</li>
+    <li>Click <strong>+ Add another price</strong> with the new amount</li>
+    <li>Set the new price as the <strong>default price</strong> (click the &hellip; menu on the new price &rarr; <strong>Set as default</strong>)</li>
+    <li>The website automatically picks up the new pricing on the next enrolment</li>
+    <li>Create a new early-bird coupon for the new year with an updated <code>redeem_by</code> expiry date</li>
+  </ol>
+  <p>Old prices remain on existing subscriptions until they complete. New enrolments use the new default price.</p>
+</div>
+
+<div class="card">
+  <h2>Worked Example: Customer Signs Up Today</h2>
+  <p>It is 11 December 2026. A customer named <strong>Sarah Chen</strong> signs up for the Spring Academy 2027 and chooses <strong>Option B (deposit + instalments)</strong>. Because today is before 25 December 2026, the early-bird discount applies.</p>
+
+  <h3>What Sarah pays</h3>
+  <div class="timeline">
+    <div class="timeline-event">
+      <div class="tl-date">Today &mdash; 11 Dec 2026</div>
+      <div class="tl-amount">$180.00 deposit</div>
+      <div class="tl-desc">$200 minus 10% early-bird discount = $180. Sarah enters her card details and pays. Her card is saved for future charges.</div>
+    </div>
+    <div class="timeline-event future">
+      <div class="tl-date">25 Jan 2027 &mdash; Instalment 1 of 9</div>
+      <div class="tl-amount">$180.00</div>
+      <div class="tl-desc">First weekly instalment. Charged automatically to Sarah's saved card.</div>
+    </div>
+    <div class="timeline-event future">
+      <div class="tl-date">1 Feb 2027 &mdash; Instalment 2 of 9</div>
+      <div class="tl-amount">$180.00</div>
+      <div class="tl-desc">Charged automatically.</div>
+    </div>
+    <div class="timeline-event future">
+      <div class="tl-date">8 Feb 2027 &mdash; Instalment 3 of 9</div>
+      <div class="tl-amount">$180.00</div>
+      <div class="tl-desc">Charged automatically.</div>
+    </div>
+    <div class="timeline-event future">
+      <div class="tl-date">15 Feb &rarr; 22 Feb &rarr; 1 Mar &rarr; 8 Mar &rarr; 15 Mar &rarr; 22 Mar</div>
+      <div class="tl-amount">$180.00 each (instalments 4&ndash;9)</div>
+      <div class="tl-desc">One charge per week. All automatic. Sarah does nothing.</div>
+    </div>
+    <div class="timeline-event future">
+      <div class="tl-date">After 22 Mar 2027</div>
+      <div class="tl-amount">Subscription ends</div>
+      <div class="tl-desc">The subscription cancels automatically. No further charges. Total paid: $180 deposit + 9 &times; $180 = <strong>$1,800</strong>.</div>
+    </div>
+  </div>
+
+  <div class="callout callout-info">
+    <strong>Without early bird</strong> (sign-up after 25 Dec 2026): deposit = $200, each instalment = $200, total = $2,000.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Processing an Enrolment: Option A (Pay in Full)</h2>
+
+  <h3>Method 1: Payment Link (fastest)</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Payment Links &rarr; + New</div>
+    <ol>
+      <li>Select the "Course fee (pay in full)" price ($1,800)</li>
+      <li>If early bird: click <strong>Add promotion code</strong>, enable it, and add the "Early Bird Discount" coupon</li>
+      <li>Enable <strong>Collect tax automatically</strong></li>
+      <li>Click <strong>Create link</strong></li>
+      <li>Copy the URL and email it to the customer</li>
+    </ol>
+  </div>
+
+  <h3>Method 2: Invoice (better traceability)</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Customers &rarr; + Add customer, then Invoices &rarr; Create invoice</div>
+    <ol>
+      <li>Create the customer (name + email)</li>
+      <li>Create an invoice, select the customer</li>
+      <li>Add the "Course fee" price ($1,800)</li>
+      <li>If early bird: add the coupon</li>
+      <li>Enable <strong>Collect tax automatically</strong></li>
+      <li>Finalise and send</li>
+    </ol>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Processing an Enrolment: Option B (Deposit + Instalments)</h2>
+
+  <div class="callout callout-info">
+    <strong>One subscription, two phases.</strong> Unlike the website integration (which takes a separate deposit then creates a subscription), the Dashboard workflow uses a single subscription schedule with two phases. This means the deposit and all instalments are tracked under one subscription, so there is no need to manually check whether the deposit was paid before creating the subscription.
+  </div>
+
+  <div class="dashboard-step">
+    <div class="step-title">Step 1: Create a customer</div>
+    <div class="step-path">Dashboard &rarr; Customers &rarr; + Add customer</div>
+    <p>Enter the cardholder's name and email. Click <strong>Add customer</strong>.</p>
+  </div>
+
+  <div class="dashboard-step">
+    <div class="step-title">Step 2: Create the subscription schedule</div>
+    <div class="step-path">Dashboard &rarr; + (purple button, top right) &rarr; Create subscription</div>
+    <p>Select the customer, then configure the two phases:</p>
+
+    <h4>Phase 1: Deposit (today to 25 January 2027)</h4>
+    <ol>
+      <li>Set <strong>Start date</strong> to today</li>
+      <li>Set <strong>End date</strong> to <strong>25 January 2027</strong></li>
+      <li>Add the <strong>Initial Deposit</strong> product: select the <strong>$200 one-off</strong> price ("Deposit payment")</li>
+      <li>Click <strong>Add product</strong> again: select the <strong>$0/year recurring</strong> price from the same product ("Added to ensure continuity")</li>
+      <li>If early bird: add the "Early Bird Discount" coupon (deposit becomes $180)</li>
+      <li>For new customers: set payment collection to <strong>Email invoice</strong> (the customer enters their card when paying the first invoice; it is saved for future charges)</li>
+    </ol>
+
+    <div class="callout callout-info">
+      <strong>Why both prices?</strong> A subscription phase requires at least one recurring price. The $0/year placeholder satisfies this requirement without generating any $0 invoices between now and January (since the yearly interval extends well beyond the phase end date).
+    </div>
+
+    <h4>Phase 2: Weekly instalments (25 January to 29 March 2027)</h4>
+    <ol>
+      <li>Click <strong>Add phase</strong></li>
+      <li><strong>Remove</strong> the two Phase 1 products (click the &hellip; menu on each and remove). The Dashboard carries Phase 1 products into Phase 2 by default; you must remove them manually.</li>
+      <li>Add the <strong>Weekly Instalment</strong> product: select the <strong>$200/week</strong> price</li>
+      <li>Set the duration to <strong>9 cycles</strong> (or set the end date to 29 March 2027)</li>
+      <li>If early bird: add the <strong>"Early Bird Discount" coupon</strong> to Phase 2 as well (each instalment becomes $180). The coupon must be applied to each phase separately.</li>
+    </ol>
+  </div>
+  <div class="screenshot-placeholder">
+    <em>Screenshot: Subscription schedule creation with Phase 1 and Phase 2 configured</em><br>
+    <small>File: <code>screenshots/create-subscription.png</code></small>
+  </div>
+
+  <div class="dashboard-step">
+    <div class="step-title">Step 3: Review and create</div>
+    <p>The right side of the screen shows a timeline summary:</p>
+    <ul>
+      <li><strong>Phase 1:</strong> Today &rarr; 25 Jan 2027 (deposit $200 + $0 placeholder). Early bird: $180.</li>
+      <li><strong>Phase 2:</strong> 25 Jan &rarr; 29 Mar 2027 (9 &times; $200/week). Early bird: 9 &times; $180.</li>
+    </ul>
+    <p>Confirm the phases look correct and the coupon is applied to both phases (if early bird), then click <strong>Create subscription</strong>.</p>
+    <p>The first invoice (deposit) is emailed to the customer. When they pay, their card is stored. Weekly charges start automatically on 25 January.</p>
+  </div>
+
+  <div class="callout callout-warn">
+    <strong>Phase 2 product swap:</strong> When you add Phase 2, the Dashboard pre-fills it with Phase 1's products. You must remove the deposit products and replace them with the weekly instalment product. This is the most common mistake when setting up subscription schedules in the Dashboard.
+  </div>
+
+  <div class="callout callout-success">
+    <strong>That's it.</strong> Everything is under one subscription. The deposit and all 9 weekly instalments are tracked together. No separate invoice or deposit tracking needed.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Managing Enrolments</h2>
+
+  <h3>Checking payment status</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Customers &rarr; [select customer] &rarr; Invoices tab</div>
+    <p>All invoices (deposit + weekly instalments) appear here with amount, date, and status (Paid, Open, Past due).</p>
+  </div>
+
+  <h3>When a payment fails</h3>
+  <p>Stripe retries failed payments automatically. Configure retry behavior at <strong>Settings &rarr; Billing &rarr; Revenue recovery</strong>. If all retries fail, contact the customer to update their card on file.</p>
+
+  <h3>Cancelling a subscription early</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Customer page &rarr; Subscriptions &rarr; [select] &rarr; Cancel subscription</div>
+    <p>Choose to cancel immediately or at the end of the current billing period.</p>
+  </div>
+
+  <h3>Issuing a refund</h3>
+  <div class="dashboard-step">
+    <div class="step-path">Dashboard &rarr; Payments &rarr; [select payment] &rarr; Refund</div>
+    <p>Enter the amount (full or partial). Refunds process within 5-10 business days.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Quick Reference</h2>
+  <h3>Option A (Pay in Full)</h3>
+  <table>
+    <thead><tr><th>Step</th><th>Action</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Send Payment Link or Invoice ($1,800)</td><td>Customer pays; done</td></tr>
+    </tbody>
+  </table>
+  <h3>Option B (Deposit + Instalments)</h3>
+  <table>
+    <thead><tr><th>Step</th><th>Action</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Create customer</td><td>Customer record created</td></tr>
+      <tr><td>2</td><td>Create subscription schedule with 2 phases</td><td>Phase 1: $200 deposit (today &rarr; 25 Jan). Phase 2: 9 &times; $200/week (25 Jan &rarr; 29 Mar).</td></tr>
+    </tbody>
+  </table>
+  <p>No code needed. Everything is under one subscription. Repeat for each enrolment.</p>
+</div>
+
+</div>
+
+<!-- Footer -->
+<div class="card" style="text-align: center; color: var(--slate-500); font-size: 13px;">
+  <p>Questions? Contact Atanas (atanas@stripe.com)</p>
+  <p style="margin-top: 4px; margin-bottom: 0;">Version 4.0 &middot; 11 December 2026</p>
+</div>
+
+</div>
+
+<script>
+function showPart(id) {
+  document.querySelectorAll('.part').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
